@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Floating Sky Journal</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;600&family=Marck+Script&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+<style>
+/* ============================================================
+   VARIABLES — original palette preserved, extended tastefully
+   ============================================================ */
+:root{
+  --bg-baby-blue:#D4F1F9;
+  --white-soft:#FFFFFF;
+  --text-color:#5D5D5D;
+  --gold-muted:#C5A059;
+  --font-main:'Quicksand',sans-serif;
+  --font-script:'Marck Script',cursive;
+
+  --sky-top:#D4F1F9;
+  --sky-bottom:#FFDED3;
+  --star-opacity:0;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;height:100%;overflow:hidden;}
+body{
+  background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-bottom) 100%);
+  font-family:var(--font-main);
+  color:var(--text-color);
+  height:100vh;
+  transition:background 2.5s ease;
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;}
+}
+
+#app{width:100%;height:100%;position:relative;}
+.hidden{display:none !important;}
+
+/* ============================================================
+   ORIGINAL INTRO JOURNAL (preserved, untouched in spirit)
+   ============================================================ */
+#journal-main{
+  width:100%;max-width:600px;margin:0 auto;
+  height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:2rem;text-align:center;
+}
+.page-content{
+  background:rgba(255,255,255,.6);
+  padding:3rem;border-radius:25px;
+  box-shadow:0 10px 30px rgba(0,0,0,.05);
+  min-height:200px;
+  backdrop-filter:blur(2px);
+}
+h1{font-family:var(--font-script);margin-bottom:1.5rem;font-size:2.2rem;font-weight:400;}
+p{font-size:1.15rem;line-height:1.8;}
+
+button{
+  margin-top:2rem;padding:10px 25px;
+  background:var(--white-soft);border:1px solid var(--text-color);
+  border-radius:20px;cursor:pointer;font-family:var(--font-main);font-size:.95rem;
+  transition:transform .25s ease,box-shadow .25s ease;
+}
+button:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.08);}
+button:focus-visible{outline:2px solid var(--gold-muted);outline-offset:2px;}
+
+.footer-credit{
+  margin-top:50px;font-size:.7rem;color:var(--gold-muted);letter-spacing:2px;
+}
+
+/* ============================================================
+   WORLD SCREEN
+   ============================================================ */
+#world-screen{position:absolute;inset:0;overflow:hidden;}
+
+#stars{
+  position:fixed;inset:0;pointer-events:none;opacity:var(--star-opacity);
+  transition:opacity 2.5s ease;
+}
+#stars span{
+  position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;
+  animation:twinkle 3.5s ease-in-out infinite;
+}
+@keyframes twinkle{0%,100%{opacity:.2;}50%{opacity:1;}}
+
+#airplane-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5;}
+.plane{position:absolute;font-size:1.6rem;opacity:.75;filter:drop-shadow(0 2px 4px rgba(0,0,0,.08));white-space:nowrap;}
+.plane .trail{
+  position:absolute;top:50%;right:100%;height:1px;width:70px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.7));
+  transform:translateY(-50%);
+}
+
+#world-viewport{position:absolute;inset:0;overflow:hidden;}
+#world{
+  position:absolute;bottom:0;left:0;height:100%;
+  will-change:transform;
+}
+
+/* clouds path */
+.cloud-platform{
+  position:absolute;bottom:120px;
+  width:220px;height:70px;
+}
+.cloud-platform .puff{
+  position:absolute;background:rgba(255,255,255,.85);border-radius:50%;
+  box-shadow:0 8px 18px rgba(0,0,0,.06);
+}
+.cloud-platform .puff.p1{width:120px;height:60px;left:10px;bottom:0;}
+.cloud-platform .puff.p2{width:90px;height:70px;left:70px;bottom:10px;}
+.cloud-platform .puff.p3{width:80px;height:50px;left:130px;bottom:0;}
+.cloud-platform.stepped .puff{transform:scaleY(.85);transition:transform .3s ease;}
+
+.ambient-cloud{
+  position:absolute;background:rgba(255,255,255,.5);border-radius:50%;
+  filter:blur(1px);
+}
+
+/* destination islands */
+.destination{
+  position:absolute;bottom:150px;width:260px;text-align:center;
+  transform:translateX(-50%);
+}
+.dest-symbol{font-size:2.4rem;margin-bottom:.3rem;filter:drop-shadow(0 4px 10px rgba(0,0,0,.08));}
+.dest-name{
+  font-family:var(--font-script);font-size:1.3rem;color:var(--text-color);
+  opacity:.85;
+}
+.dest-flag{font-size:1.2rem;}
+.dest-stamped .dest-symbol{opacity:.6;}
+.dest-glow{
+  position:absolute;bottom:-40px;left:50%;transform:translateX(-50%);
+  width:180px;height:60px;border-radius:50%;
+  filter:blur(20px);opacity:.35;pointer-events:none;
+}
+
+/* hidden moments: birds & butterflies */
+.moment{
+  position:absolute;font-size:1.4rem;cursor:pointer;user-select:none;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.1));
+  animation:flutter 4s ease-in-out infinite;
+  transition:opacity .5s ease,transform .5s ease;
+}
+.moment.found{opacity:0;transform:scale(1.6);pointer-events:none;}
+@keyframes flutter{
+  0%,100%{transform:translateY(0) rotate(0deg);}
+  25%{transform:translateY(-10px) rotate(3deg);}
+  50%{transform:translateY(-2px) rotate(-2deg);}
+  75%{transform:translateY(-14px) rotate(2deg);}
+}
+
+/* floating ambience */
+.floater{position:absolute;pointer-events:none;opacity:.8;font-size:1.3rem;}
+
+/* ============================================================
+   BACKGROUND LANDMARKS (new — decorative, non-interactive)
+   Sits behind clouds/destinations, drifts slower for depth.
+   Purely atmospheric: never intercepts clicks or focus.
+   ============================================================ */
+#landmark-viewport{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+#landmark-layer{position:absolute;inset:0;pointer-events:none;}
+.landmark{
+  position:absolute;pointer-events:none;
+  transform:translateX(-50%);
+  filter:blur(.4px) saturate(.82);
+  opacity:.62;
+  transition:opacity 1.4s ease;
+  will-change:left;
+}
+.landmark svg{display:block;overflow:visible;}
+.lm-haze{opacity:.3;}
+
+@keyframes lmSpin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+.lm-blades{transform-origin:center;animation:lmSpin 7.5s linear infinite;}
+
+@keyframes lmSway{0%,100%{transform:rotate(-4deg);}50%{transform:rotate(4deg);}}
+.lm-sway{transform-origin:bottom center;animation:lmSway 3.6s ease-in-out infinite;}
+.lm-sway2{transform-origin:bottom center;animation:lmSway 4.1s ease-in-out infinite .35s;}
+.lm-sway3{transform-origin:bottom center;animation:lmSway 3.2s ease-in-out infinite .7s;}
+
+@keyframes lmFall{0%{transform:translateY(-8px);opacity:0;}25%{opacity:.75;}100%{transform:translateY(64px);opacity:0;}}
+.lm-snow{animation:lmFall 5.2s linear infinite;}
+
+@keyframes lmAurora{0%,100%{transform:translateX(0) scaleY(1);opacity:.32;}50%{transform:translateX(9px) scaleY(1.1);opacity:.58;}}
+.lm-aurora{animation:lmAurora 6.5s ease-in-out infinite;}
+
+@keyframes lmCable{0%{transform:translate(0,0);}100%{transform:translate(48px,-10px);}}
+.lm-cablecar{animation:lmCable 6.2s ease-in-out infinite alternate;}
+
+@keyframes lmBoat{0%,100%{transform:translate(0,0);}50%{transform:translate(9px,-1.5px);}}
+.lm-boat{animation:lmBoat 4.6s ease-in-out infinite;}
+
+@keyframes lmBirdOrbit{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+.lm-bird-orbit{animation:lmBirdOrbit 15s linear infinite;transform-origin:center;}
+
+@keyframes lmBell{0%,100%{transform:rotate(-7deg);}50%{transform:rotate(7deg);}}
+.lm-bell{transform-origin:top center;animation:lmBell 2.5s ease-in-out infinite;}
+
+@keyframes lmFlow{0%{stroke-dashoffset:0;}100%{stroke-dashoffset:-26;}}
+.lm-waterfall{stroke-dasharray:4 4;animation:lmFlow 1s linear infinite;}
+
+@keyframes lmTrain{0%,100%{transform:translateX(0);}50%{transform:translateX(14px);}}
+.lm-train{animation:lmTrain 5s ease-in-out infinite;}
+
+.lm-lantern{opacity:var(--star-opacity);transition:opacity 2s ease;}
+
+/* ============================================================
+   CHIBI COMPANION
+   ============================================================ */
+#chibi{
+  position:absolute;bottom:150px;left:0;width:70px;height:90px;
+  transform-origin:center bottom;
+  transition:left .05s linear;
+}
+#chibi.facing-left{transform:scaleX(-1);}
+#chibi svg{width:100%;height:100%;overflow:visible;}
+
+#chibi .breathe{transform-origin:50% 90%;animation:breathe 3.2s ease-in-out infinite;}
+@keyframes breathe{0%,100%{transform:scaleY(1);}50%{transform:scaleY(1.02);}}
+
+#chibi .blink{animation:blink 5s ease-in-out infinite;transform-origin:center;}
+@keyframes blink{0%,92%,100%{transform:scaleY(1);}94%,97%{transform:scaleY(.1);}}
+
+#chibi .hair-strand{transform-origin:top center;animation:hairsway 2.6s ease-in-out infinite;}
+@keyframes hairsway{0%,100%{transform:rotate(-3deg);}50%{transform:rotate(3deg);}}
+
+#chibi.walking .leg-left{animation:walkL .45s linear infinite;}
+#chibi.walking .leg-right{animation:walkR .45s linear infinite;}
+#chibi.walking .arm-left{animation:armL .45s linear infinite;}
+#chibi.walking .arm-right{animation:armR .45s linear infinite;}
+@keyframes walkL{0%,100%{transform:rotate(18deg);}50%{transform:rotate(-18deg);}}
+@keyframes walkR{0%,100%{transform:rotate(-18deg);}50%{transform:rotate(18deg);}}
+@keyframes armL{0%,100%{transform:rotate(-14deg);}50%{transform:rotate(14deg);}}
+@keyframes armR{0%,100%{transform:rotate(14deg);}50%{transform:rotate(-14deg);}}
+
+#chibi.sitting{transform:translateY(14px);}
+#chibi.sitting.facing-left{transform:scaleX(-1) translateY(14px);}
+
+/* ============================================================
+   HUD
+   ============================================================ */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:20;}
+.hud-btn{
+  position:absolute;pointer-events:auto;
+  width:52px;height:52px;border-radius:50%;
+  background:rgba(255,255,255,.75);border:1px solid rgba(93,93,93,.3);
+  display:flex;align-items:center;justify-content:center;font-size:1.4rem;
+  cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.08);
+  backdrop-filter:blur(4px);
+  transition:transform .25s ease;
+}
+.hud-btn:hover{transform:scale(1.06);}
+#passport-btn{top:20px;right:20px;}
+#moments-counter{
+  top:20px;left:20px;pointer-events:none;position:absolute;
+  background:rgba(255,255,255,.7);border-radius:20px;padding:8px 16px;
+  font-size:.85rem;letter-spacing:1px;color:var(--text-color);
+  box-shadow:0 6px 16px rgba(0,0,0,.06);
+}
+
+#prompt-bubble{
+  position:absolute;pointer-events:auto;cursor:pointer;
+  background:rgba(255,255,255,.9);border-radius:18px;padding:8px 16px;
+  font-size:.9rem;box-shadow:0 6px 14px rgba(0,0,0,.08);
+  transform:translate(-50%,-140%);opacity:0;transition:opacity .3s ease,transform .3s ease;
+  white-space:nowrap;
+}
+#prompt-bubble.show{opacity:1;transform:translate(-50%,-170%);}
+
+#toast{
+  position:fixed;left:50%;bottom:14%;transform:translate(-50%,20px);
+  pointer-events:none;background:rgba(255,255,255,.9);
+  border-radius:20px;padding:14px 26px;font-family:var(--font-script);
+  font-size:1.2rem;box-shadow:0 8px 22px rgba(0,0,0,.1);
+  opacity:0;transition:opacity .5s ease,transform .5s ease;z-index:30;max-width:80%;text-align:center;
+}
+#toast.show{opacity:1;transform:translate(-50%,0);}
+
+/* joystick (touch only) */
+#joystick{
+  display:none;position:absolute;bottom:30px;left:30px;pointer-events:auto;
+  width:100px;height:100px;border-radius:50%;
+  background:rgba(255,255,255,.4);border:1px solid rgba(93,93,93,.25);
+}
+#joystick-knob{
+  position:absolute;top:30px;left:30px;width:40px;height:40px;border-radius:50%;
+  background:rgba(255,255,255,.85);box-shadow:0 4px 10px rgba(0,0,0,.1);
+}
+.touch-device #joystick{display:block;}
+
+/* desktop hint */
+#control-hint{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  font-size:.75rem;letter-spacing:1px;color:var(--text-color);opacity:.55;
+  background:rgba(255,255,255,.5);padding:6px 14px;border-radius:14px;
+  pointer-events:none;transition:opacity 1s ease;
+}
+.touch-device #control-hint{display:none;}
+
+/* ============================================================
+   MODALS — destination / passport
+   ============================================================ */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:40;background:rgba(93,93,93,.15);
+  display:flex;align-items:center;justify-content:center;padding:1.5rem;
+  backdrop-filter:blur(3px);
+  opacity:0;pointer-events:none;transition:opacity .4s ease;
+}
+.modal-backdrop.show{opacity:1;pointer-events:auto;}
+.modal-card{
+  background:rgba(255,255,255,.92);border-radius:25px;padding:2.5rem;
+  max-width:480px;width:100%;text-align:center;
+  box-shadow:0 20px 50px rgba(0,0,0,.12);
+  transform:translateY(20px);transition:transform .4s ease;
+  max-height:80vh;overflow-y:auto;
+}
+.modal-backdrop.show .modal-card{transform:translateY(0);}
+.modal-card .dest-symbol{font-size:3rem;}
+.modal-card h2{font-family:var(--font-script);font-size:1.8rem;font-weight:400;margin:.4rem 0 1rem;}
+.modal-card p{font-size:1.05rem;}
+.stamp-mark{
+  margin:1rem auto 0;width:70px;height:70px;border-radius:50%;
+  border:2px solid var(--gold-muted);color:var(--gold-muted);
+  display:flex;align-items:center;justify-content:center;font-size:1.6rem;
+  transform:rotate(-12deg) scale(0);transition:transform .5s cubic-bezier(.34,1.56,.64,1);
+}
+.stamp-mark.show{transform:rotate(-12deg) scale(1);}
+
+#passport-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:1.2rem;
+}
+.passport-stamp{
+  border-radius:12px;padding:10px 4px;background:rgba(212,241,249,.35);
+  font-size:1.3rem;opacity:.35;transition:opacity .4s ease,transform .4s ease;
+}
+.passport-stamp.done{opacity:1;transform:scale(1.02);background:rgba(197,160,89,.12);}
+.passport-stamp .flag{display:block;font-size:1.4rem;}
+.passport-stamp .name{display:block;font-size:.55rem;margin-top:2px;letter-spacing:.5px;}
+
+/* ============================================================
+   FINAL SCENE
+   ============================================================ */
+#final-scene{
+  position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+  background:transparent;
+}
+#final-fade{
+  position:fixed;inset:0;background:#FFFBF6;opacity:0;transition:opacity 4s ease;pointer-events:none;
+}
+#final-fade.show{opacity:1;}
+#final-letter{
+  max-width:520px;text-align:center;padding:2rem;opacity:0;transition:opacity 2s ease;
+  position:relative;z-index:2;
+}
+#final-letter.show{opacity:1;}
+#final-letter h1{font-size:2.6rem;}
+#final-closing{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  opacity:0;transition:opacity 2.5s ease;pointer-events:none;z-index:3;
+}
+#final-closing.show{opacity:1;}
+#final-closing span{
+  font-size:.75rem;color:var(--gold-muted);letter-spacing:3px;
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ============ ORIGINAL INTRO JOURNAL (preserved) ============ -->
+  <main id="journal-main">
+    <div class="page-content" id="content-container">
+      <h1 id="chapter-title">Halo Ka Nala</h1>
+      <p id="chapter-text">Klik di sini untuk mulai membaca...</p>
+      <button id="next-btn" onclick="nextChapter()">Lanjut</button>
+    </div>
+    <div class="footer-credit">Created with endless prayers by Nasywa</div>
+  </main>
+
+  <!-- ============ WORLD SCREEN ============ -->
+  <div id="world-screen" class="hidden">
+    <div id="stars"></div>
+    <div id="airplane-layer"></div>
+
+    <div id="landmark-viewport">
+      <div id="landmark-layer"></div>
+    </div>
+
+    <div id="world-viewport">
+      <div id="world"></div>
+    </div>
+
+    <div id="hud">
+      <div id="moments-counter">🕊 <span id="moments-count">0</span>/5 kenangan</div>
+      <div class="hud-btn" id="passport-btn" onclick="openPassport()" title="Buka paspor" role="button" tabindex="0">📔</div>
+      <div class="hud-btn" id="music-btn" onclick="toggleMusic()" title="Musik" role="button" tabindex="0" style="top:80px;right:20px;">🔇</div>
+      <div id="prompt-bubble"></div>
+      <div id="joystick"><div id="joystick-knob"></div></div>
+      <div id="control-hint">Gunakan ← → / A D untuk berjalan &nbsp;·&nbsp; E untuk berinteraksi</div>
+    </div>
+
+    <div id="toast"></div>
+  </div>
+
+  <!-- destination modal -->
+  <div class="modal-backdrop" id="destination-modal">
+    <div class="modal-card">
+      <div class="dest-symbol" id="dm-symbol">🌤</div>
+      <div class="dest-flag" id="dm-flag">🇩🇪</div>
+      <h2 id="dm-name">Germany</h2>
+      <p id="dm-text"></p>
+      <div class="stamp-mark" id="dm-stamp">✓</div>
+      <button onclick="closeModal('destination-modal')">Tutup</button>
+    </div>
+  </div>
+
+  <!-- passport modal -->
+  <div class="modal-backdrop" id="passport-modal">
+    <div class="modal-card">
+      <h2>Paspor Perjalanan</h2>
+      <p style="font-size:.9rem;">Setiap negeri yang kau singgahi menjadi satu babak baru.</p>
+      <div id="passport-grid"></div>
+      <button onclick="closeModal('passport-modal')">Tutup</button>
+    </div>
+  </div>
+
+  <!-- audio -->
+  <audio id="bgm" loop preload="auto" autoplay>
+    <source src="Asset/Audio.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- final scene -->
+  <div id="final-fade"></div>
+  <div id="final-scene" class="hidden">
+    <div id="final-letter">
+      <h1>Surat Untuk Ka Nala</h1>
+      <p id="final-letter-text"></p>
+    </div>
+  </div>
+  <div id="final-closing">
+    <span>Created with endless prayers by Nasywa</span>
+  </div>
+
+</div>
+
+<script>
+/* ================================================================
+   ORIGINAL NARRATIVE DATA (preserved)
+   ================================================================ */
+const storyData = [
+  { title:"Aku Melihatmu", body:"Kak, aku tahu tidak mudah menjadi yang pertama. Kamu sudah melalui begitu banyak hal sendirian, menjaga semuanya tetap utuh, bahkan saat duniamu sendiri terasa retak." },
+  { title:"Aku Memahami Perasaanmu", body:"Tidak apa-apa untuk lelah, Kak. Kamu tidak harus selalu terlihat kuat di hadapan orang lain. Kamu berhak untuk menangis dan beristirahat." },
+  { title:"Aku Percaya Masa Depanmu", body:"Setiap lamaran yang kamu kirim, setiap langkah kecil yang kamu ambil, itu adalah harapan. Aku percaya pintu terbaik akan terbuka untukmu." },
+  { title:"Surat Untuk Ka Nalaku", body:"Untuk Ka Nalaku Tersayang, terima kasih karena sudah bertahan sejauh ini. Aku akan selalu percaya padamu." }
+];
+let currentChapter = 0;
+
+function typeText(element, text, onDone){
+  element.innerHTML = "";
+  let i = 0;
+  function typing(){
+    if(i < text.length){
+      element.innerHTML += text.charAt(i);
+      i++;
+      setTimeout(typing, 40);
+    } else if (onDone) onDone();
+  }
+  typing();
+}
+
+function nextChapter(){
+  if(currentChapter < storyData.length - 1){
+    currentChapter++;
+    gsap.to('#content-container', { opacity:0, duration:.5, onComplete:()=>{
+      document.getElementById('chapter-title').innerText = storyData[currentChapter].title;
+      typeText(document.getElementById('chapter-text'), storyData[currentChapter].body);
+      gsap.to('#content-container', { opacity:1, duration:1 });
+      if(currentChapter === storyData.length - 1){
+        document.getElementById('next-btn').innerText = "Mulai Perjalanan";
+        document.getElementById('next-btn').onclick = enterWorld;
+      }
+    }});
+  }
+}
+
+let audioStarted = false;
+function startAudio(){
+  if(audioStarted) return;
+  audioStarted = true;
+  const bgm = document.getElementById('bgm');
+  bgm.play().catch(()=>{});
+  const btn = document.getElementById('music-btn');
+  if(btn) btn.textContent = '🔊';
+  musicOn = true;
+  document.removeEventListener('click', startAudio);
+  document.removeEventListener('touchstart', startAudio);
+}
+
+window.onload = () => {
+  document.getElementById('chapter-title').innerText = storyData[0].title;
+  typeText(document.getElementById('chapter-text'), storyData[0].body);
+  if(('ontouchstart' in window) || navigator.maxTouchPoints > 0){
+    document.body.classList.add('touch-device');
+  }
+  const bgm = document.getElementById('bgm');
+  bgm.play().catch(()=>{
+    document.addEventListener('click', startAudio);
+    document.addEventListener('touchstart', startAudio);
+  });
+};
+
+/* ================================================================
+   DESTINATION DATA (new — extends the journal into the world)
+   ================================================================ */
+const destinations = [
+  { code:"DE", flag:"🇩🇪", name:"Germany", symbol:"🏰🍂", color:"#C9A98C",
+    text:"Di antara kastil tua dan rel kereta yang menua, aku membayangkan Ka Nala berjalan tenang, membawa mimpi yang selama ini kau simpan diam-diam." },
+  { code:"NL", flag:"🇳🇱", name:"Netherlands", symbol:"🌷🛶", color:"#E7B7C9",
+    text:"Ladang tulip dan kincir angin yang berputar pelan — seperti harapan Ka Nala, yang terus bergerak walau angin tak selalu berpihak." },
+  { code:"CH", flag:"🇨🇭", name:"Switzerland", symbol:"🏔🏡", color:"#BFD8E8",
+    text:"Gunung bersalju dan danau yang tenang. Semoga suatu hari Ka Nala bisa duduk di sana, dan akhirnya benar-benar beristirahat." },
+  { code:"FR", flag:"🇫🇷", name:"France", symbol:"💜☕", color:"#CBB6D6",
+    text:"Aroma kopi di kafe tua, ladang lavender yang ungu lembut — semoga hidup Ka Nala juga sewangi dan setenang itu." },
+  { code:"AT", flag:"🇦🇹", name:"Austria", symbol:"⛰🎻", color:"#D9CBB0",
+    text:"Desa pegunungan yang diam, ditemani alunan musik klasik. Aku ingin Ka Nala merasakan ketenangan seperti itu." },
+  { code:"BE", flag:"🇧🇪", name:"Belgium", symbol:"🏛🌇", color:"#E6C9A8",
+    text:"Alun-alun kota tua yang penuh cerita. Ka Nala juga punya banyak cerita yang belum sempat didengar orang lain." },
+  { code:"LU", flag:"🇱🇺", name:"Luxembourg", symbol:"🏯🌲", color:"#B9C9B2",
+    text:"Benteng tua yang berdiri kokoh — seperti Ka Nala, yang tetap berdiri walau banyak yang mencoba merobohkannya." },
+  { code:"IT", flag:"🇮🇹", name:"Italy", symbol:"🌊☀️", color:"#F0C9A0",
+    text:"Pantai Mediterania dan sinar matahari yang hangat. Semoga kehangatan itu juga menyelimuti hari-hari Ka Nala." },
+  { code:"ES", flag:"🇪🇸", name:"Spain", symbol:"🌅🍊", color:"#F0B79A",
+    text:"Kehangatan Mediterania yang santai — semoga Ka Nala belajar untuk pelan-pelan, tidak selalu terburu-buru." },
+  { code:"PT", flag:"🇵🇹", name:"Portugal", symbol:"🌊🪨", color:"#A9C6CE",
+    text:"Tebing yang menghadap samudra luas. Seluas itu juga masa depan yang menunggu Ka Nala." },
+  { code:"IE", flag:"🇮🇪", name:"Ireland", symbol:"🍀🌄", color:"#AECBA4",
+    text:"Bukit hijau yang berguling lembut sejauh mata memandang — seperti langkah Ka Nala yang terus maju, pelan tapi pasti." },
+  { code:"GB", flag:"🇬🇧", name:"United Kingdom", symbol:"🌳🕰", color:"#C7C2B2",
+    text:"Taman Inggris yang rapi dan menara jam tua. Semoga waktu selalu berpihak pada Ka Nala." },
+  { code:"SE", flag:"🇸🇪", name:"Sweden", symbol:"🏠🌨", color:"#D6A9A0",
+    text:"Rumah kayu merah yang hangat di tengah dingin. Aku ingin menjadi rumah kecil itu untuk Ka Nala." },
+  { code:"NO", flag:"🇳🇴", name:"Norway", symbol:"🌌⛰", color:"#9FB6C9",
+    text:"Fjord yang tenang dan cahaya utara yang menari di langit. Semoga keajaiban kecil selalu menghampiri Ka Nala." },
+  { code:"FI", flag:"🇫🇮", name:"Finland", symbol:"❄️🏡", color:"#B7CBD9",
+    text:"Hutan bersalju dan cahaya hangat dari dalam kabin. Semoga Ka Nala selalu punya tempat pulang yang hangat." },
+  { code:"IS", flag:"🇮🇸", name:"Iceland", symbol:"🌌💧", color:"#A7B9C9",
+    text:"Aurora di atas air terjun yang deras. Bahkan di tempat paling dingin, selalu ada cahaya yang menunggu." },
+  { code:"DK", flag:"🇩🇰", name:"Denmark", symbol:"🏘🌤", color:"#E2C4B4",
+    text:"Kota kecil yang tenang dan bersahaja. Semoga Ka Nala menemukan kebahagiaan dalam hal-hal sederhana." },
+  { code:"CZ", flag:"🇨🇿", name:"Czech Republic", symbol:"🕰🏰", color:"#CBB89B",
+    text:"Jam astronomi tua yang masih setia berdetak. Semoga waktu terus membawa Ka Nala ke tempat yang lebih baik." },
+  { code:"PL", flag:"🇵🇱", name:"Poland", symbol:"🏛🌆", color:"#D0AEB0",
+    text:"Alun-alun pasar tua yang penuh sejarah. Ka Nala sedang menulis sejarahnya sendiri, dan aku bangga menyaksikannya." },
+  { code:"HU", flag:"🇭🇺", name:"Hungary", symbol:"🌉🌊", color:"#C7B0C2",
+    text:"Sungai Donau yang mengalir tenang membelah kota. Semoga hidup Ka Nala juga mengalir setenang itu, menuju laut yang lebih luas." }
+];
+
+const hiddenMoments = [
+  { icon:"🕊", affirmation:"Kamu lebih kuat dari yang kamu kira, Kak." },
+  { icon:"🦋", affirmation:"Tidak apa untuk berjalan pelan, asal jangan berhenti." },
+  { icon:"🕊", affirmation:"Aku bangga jadi adikmu." },
+  { icon:"🦋", affirmation:"Setiap usaha kecilmu, aku lihat semua." },
+  { icon:"🕊", affirmation:"Kamu pantas mendapatkan hal-hal baik." }
+];
+
+/* ================================================================
+   BACKGROUND LANDMARKS (new — additive, decorative only)
+   One miniature chibi-watercolor landmark per destination country,
+   drawn in the same soft/rounded/pastel language as the rest of the
+   world, tinted with that destination's own accent color so nothing
+   ever clashes with the existing palette or storytelling.
+   ================================================================ */
+const LANDMARK_PARALLAX = 0.5; // slower than clouds/foreground (which move at 1x)
+
+function lmHaze(cx, ry, color){
+  return `<ellipse class="lm-haze" cx="${cx}" cy="${ry+8}" rx="${cx}" ry="14" fill="${color}"/>`;
+}
+function lmSnowParticles(n, w, top){
+  let out = '';
+  for(let i=0;i<n;i++){
+    const x = 10 + Math.random()*(w-20);
+    const delay = (Math.random()*5).toFixed(2);
+    out += `<circle class="lm-snow" cx="${x.toFixed(1)}" cy="${top}" r="1.6" fill="#fff" style="animation-delay:${delay}s"/>`;
+  }
+  return out;
+}
+function lmLanterns(pts, color){
+  return pts.map(([x,y])=>`<circle class="lm-lantern" cx="${x}" cy="${y}" r="2.6" fill="${color}"/>`).join('');
+}
+
+/* Each entry returns { w, h, bottom, svg } for a given accent color hex */
+const landmarkDefs = {
+  DE: (c)=>({ w:200, h:180, bottom:255, svg:`
+    <svg viewBox="0 0 200 180">
+      ${lmHaze(100,150,c)}
+      <path d="M55 165 L55 90 L70 74 L85 90 L85 165 Z" fill="${c}" opacity=".55"/>
+      <path d="M95 165 L95 55 L120 30 L145 55 L145 165 Z" fill="${c}" opacity=".7"/>
+      <path d="M120 30 L120 12 L128 12 L128 24 Z" fill="${c}" opacity=".8"/>
+      <path d="M150 165 L150 100 L164 85 L178 100 L178 165 Z" fill="${c}" opacity=".5"/>
+      <g class="lm-bird-orbit" style="transform-origin:128px 45px;">
+        <path d="M120 40 q5 -5 10 0 q5 -5 10 0" stroke="#5D5D5D" stroke-width="1.3" fill="none" opacity=".45"/>
+      </g>
+      ${lmLanterns([[70,120],[164,130]], '#FFE9B8')}
+    </svg>`}),
+
+  NL: (c)=>({ w:210, h:150, bottom:235, svg:`
+    <svg viewBox="0 0 210 150">
+      ${lmHaze(105,120,c)}
+      <rect x="98" y="60" width="14" height="60" rx="4" fill="${c}" opacity=".6"/>
+      <g class="lm-blades" style="transform-origin:105px 60px;">
+        <path d="M105 60 L140 48 L134 62 Z" fill="${c}" opacity=".7"/>
+        <path d="M105 60 L117 96 L100 90 Z" fill="${c}" opacity=".7"/>
+        <path d="M105 60 L70 72 L76 58 Z" fill="${c}" opacity=".7"/>
+        <path d="M105 60 L93 24 L110 30 Z" fill="${c}" opacity=".7"/>
+      </g>
+      <g class="lm-sway" style="transform-origin:30px 128px;"><ellipse cx="30" cy="126" rx="10" ry="8" fill="#E7B7C9" opacity=".7"/></g>
+      <g class="lm-sway2" style="transform-origin:50px 132px;"><ellipse cx="50" cy="130" rx="10" ry="8" fill="#F0C9DC" opacity=".65"/></g>
+      <g class="lm-sway3" style="transform-origin:170px 130px;"><ellipse cx="170" cy="128" rx="10" ry="8" fill="#E7B7C9" opacity=".6"/></g>
+    </svg>`}),
+
+  CH: (c)=>({ w:220, h:190, bottom:270, svg:`
+    <svg viewBox="0 0 220 190">
+      ${lmHaze(110,160,c)}
+      <path d="M0 170 L50 90 L90 140 L120 70 L170 150 L220 170 Z" fill="${c}" opacity=".55"/>
+      <path d="M40 100 L50 90 L60 100 L54 108 L46 108 Z" fill="#fff" opacity=".8"/>
+      <path d="M110 82 L120 70 L130 82 L124 92 L116 92 Z" fill="#fff" opacity=".8"/>
+      <line x1="30" y1="60" x2="180" y2="45" stroke="#B9A98C" stroke-width="1.3" opacity=".5"/>
+      <g class="lm-cablecar"><rect x="95" y="48" width="10" height="8" rx="2" fill="#8FA6B5" opacity=".8"/></g>
+      ${lmSnowParticles(6, 220, 20)}
+    </svg>`}),
+
+  FR: (c)=>({ w:170, h:190, bottom:250, svg:`
+    <svg viewBox="0 0 170 190">
+      ${lmHaze(85,160,c)}
+      <path d="M75 165 L60 100 L70 100 L65 60 L72 60 L68 30 L85 12 L102 30 L98 60 L105 60 L100 100 L110 100 L95 165 Z" fill="${c}" opacity=".6"/>
+      <g class="lm-sway" style="transform-origin:20px 175px;"><ellipse cx="20" cy="172" rx="14" ry="7" fill="#CBB6D6" opacity=".7"/></g>
+      <g class="lm-sway2" style="transform-origin:45px 178px;"><ellipse cx="45" cy="175" rx="14" ry="7" fill="#D9C3E3" opacity=".65"/></g>
+      <g class="lm-sway3" style="transform-origin:130px 178px;"><ellipse cx="130" cy="175" rx="14" ry="7" fill="#CBB6D6" opacity=".65"/></g>
+      <g class="lm-sway" style="transform-origin:155px 174px;animation-delay:.9s;"><ellipse cx="155" cy="172" rx="14" ry="7" fill="#D9C3E3" opacity=".6"/></g>
+    </svg>`}),
+
+  AT: (c)=>({ w:200, h:170, bottom:250, svg:`
+    <svg viewBox="0 0 200 170">
+      ${lmHaze(100,140,c)}
+      <path d="M0 150 L60 70 L120 150 Z" fill="${c}" opacity=".35"/>
+      <path d="M60 150 L60 110 L72 98 L84 110 L84 150 Z" fill="${c}" opacity=".65"/>
+      <path d="M72 98 L72 84 L78 84 L78 92 Z" fill="${c}" opacity=".75"/>
+      <g class="lm-bell" style="transform-origin:75px 92px;"><circle cx="75" cy="96" r="2.4" fill="#C5A059" opacity=".8"/></g>
+      <path d="M100 150 L100 118 L112 106 L124 118 L124 150 Z" fill="${c}" opacity=".5"/>
+    </svg>`}),
+
+  BE: (c)=>({ w:210, h:150, bottom:240, svg:`
+    <svg viewBox="0 0 210 150">
+      ${lmHaze(105,120,c)}
+      <path d="M20 130 L20 90 L38 74 L56 90 L56 130 Z" fill="${c}" opacity=".6"/>
+      <path d="M62 130 L62 80 L82 62 L102 80 L102 130 Z" fill="${c}" opacity=".68"/>
+      <path d="M108 130 L108 92 L126 76 L144 92 L144 130 Z" fill="${c}" opacity=".55"/>
+      <path d="M150 130 L150 96 L166 82 L182 96 L182 130 Z" fill="${c}" opacity=".62"/>
+      ${lmLanterns([[38,110],[82,108],[126,112],[166,110]], '#FFE9B8')}
+    </svg>`}),
+
+  LU: (c)=>({ w:180, h:180, bottom:260, svg:`
+    <svg viewBox="0 0 180 180">
+      ${lmHaze(90,150,c)}
+      <path d="M20 165 L50 110 L80 165 Z" fill="${c}" opacity=".3"/>
+      <rect x="55" y="90" width="34" height="70" fill="${c}" opacity=".6"/>
+      <path d="M55 90 L72 66 L89 90 Z" fill="${c}" opacity=".7"/>
+      <rect x="100" y="105" width="20" height="55" fill="${c}" opacity=".5"/>
+      <path d="M100 105 L110 88 L120 105 Z" fill="${c}" opacity=".6"/>
+      <line x1="72" y1="66" x2="72" y2="52" stroke="#8A7256" stroke-width="1.2" opacity=".6"/>
+    </svg>`}),
+
+  IT: (c)=>({ w:210, h:150, bottom:235, svg:`
+    <svg viewBox="0 0 210 150">
+      ${lmHaze(105,120,c)}
+      <path d="M30 130 Q30 80 70 80 Q110 80 110 130 Z" fill="${c}" opacity=".55"/>
+      <rect x="36" y="95" width="9" height="35" fill="#fff" opacity=".55"/>
+      <rect x="52" y="90" width="9" height="40" fill="#fff" opacity=".55"/>
+      <rect x="68" y="90" width="9" height="40" fill="#fff" opacity=".55"/>
+      <rect x="84" y="95" width="9" height="35" fill="#fff" opacity=".55"/>
+      <g class="lm-sway" style="transform-origin:140px 130px;"><path d="M140 130 L140 105" stroke="${c}" stroke-width="2" opacity=".6"/></g>
+      <g class="lm-sway2" style="transform-origin:158px 130px;"><path d="M158 130 L158 100" stroke="${c}" stroke-width="2" opacity=".6"/></g>
+      <g class="lm-sway3" style="transform-origin:176px 130px;"><path d="M176 130 L176 105" stroke="${c}" stroke-width="2" opacity=".6"/></g>
+    </svg>`}),
+
+  ES: (c)=>({ w:190, h:190, bottom:250, svg:`
+    <svg viewBox="0 0 190 190">
+      ${lmHaze(95,160,c)}
+      <path d="M60 170 Q55 110 65 60 Q75 40 65 20" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round" opacity=".6"/>
+      <path d="M95 170 Q90 90 100 30 Q108 10 100 -4" stroke="${c}" stroke-width="12" fill="none" stroke-linecap="round" opacity=".7"/>
+      <path d="M130 170 Q126 115 136 65 Q144 42 136 22" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round" opacity=".6"/>
+      <circle cx="100" cy="10" r="6" fill="${c}" opacity=".7"/>
+    </svg>`}),
+
+  PT: (c)=>({ w:200, h:170, bottom:240, svg:`
+    <svg viewBox="0 0 200 170">
+      ${lmHaze(100,140,c)}
+      <path d="M0 150 L200 150 L200 160 L0 160 Z" fill="${c}" opacity=".25"/>
+      <rect x="145" y="70" width="12" height="60" fill="${c}" opacity=".6"/>
+      <circle cx="151" cy="66" r="9" fill="${c}" opacity=".5"/>
+      <circle class="lm-lantern" cx="151" cy="66" r="4" fill="#FFF3C4"/>
+      <g class="lm-boat"><path d="M40 138 L60 138 L55 146 L45 146 Z" fill="#A9C6CE" opacity=".7"/></g>
+    </svg>`}),
+
+  IE: (c)=>({ w:220, h:130, bottom:225, svg:`
+    <svg viewBox="0 0 220 130">
+      ${lmHaze(110,105,c)}
+      <path d="M0 120 Q40 80 80 118 Q120 78 160 118 Q190 96 220 118 L220 130 L0 130 Z" fill="${c}" opacity=".45"/>
+      <rect x="165" y="95" width="12" height="24" fill="${c}" opacity=".6"/>
+      <rect x="182" y="90" width="10" height="29" fill="${c}" opacity=".55"/>
+    </svg>`}),
+
+  GB: (c)=>({ w:170, h:190, bottom:250, svg:`
+    <svg viewBox="0 0 170 190">
+      ${lmHaze(85,160,c)}
+      <rect x="65" y="60" width="22" height="105" fill="${c}" opacity=".6"/>
+      <path d="M65 60 L76 40 L87 60 Z" fill="${c}" opacity=".72"/>
+      <g class="lm-bell" style="transform-origin:76px 66px;"><circle cx="76" cy="72" r="3" fill="#C5A059" opacity=".8"/></g>
+      <rect x="20" y="150" width="12" height="20" rx="2" fill="#C46A5D" opacity=".55"/>
+      <g class="lm-sway" style="transform-origin:120px 170px;"><ellipse cx="120" cy="166" rx="12" ry="7" fill="#AECBA4" opacity=".6"/></g>
+    </svg>`}),
+
+  SE: (c)=>({ w:210, h:150, bottom:238, svg:`
+    <svg viewBox="0 0 210 150">
+      ${lmHaze(105,120,c)}
+      <path d="M170 130 L200 90 L220 130 Z" fill="#8FAE8A" opacity=".3"/>
+      <path d="M140 130 L165 96 L190 130 Z" fill="#8FAE8A" opacity=".35"/>
+      <g transform="translate(20,70)">
+        <rect x="0" y="30" width="40" height="35" fill="${c}" opacity=".62"/>
+        <path d="M-4 30 L20 8 L44 30 Z" fill="${c}" opacity=".72"/>
+        <rect x="16" y="45" width="9" height="20" fill="#fff" opacity=".5"/>
+      </g>
+      <g transform="translate(70,80)">
+        <rect x="0" y="24" width="32" height="28" fill="${c}" opacity=".55"/>
+        <path d="M-4 24 L16 6 L36 24 Z" fill="${c}" opacity=".68"/>
+      </g>
+    </svg>`}),
+
+  NO: (c)=>({ w:220, h:200, bottom:275, svg:`
+    <svg viewBox="0 0 220 200">
+      <g class="lm-aurora"><path d="M10 40 Q60 10 110 35 Q160 60 210 25" stroke="#9FE3C7" stroke-width="10" fill="none" opacity=".4" stroke-linecap="round"/></g>
+      <g class="lm-aurora" style="animation-delay:1s;"><path d="M0 60 Q70 25 130 55 Q170 75 220 45" stroke="#B9D8F0" stroke-width="8" fill="none" opacity=".3" stroke-linecap="round"/></g>
+      ${lmHaze(110,180,c)}
+      <path d="M0 190 L60 100 L110 160 L150 90 L220 190 Z" fill="${c}" opacity=".55"/>
+      <path d="M40 175 L52 158 L64 175 Z" fill="${c}" opacity=".75"/>
+      <path d="M52 158 L52 148 L57 148 Z" fill="${c}" opacity=".8"/>
+    </svg>`}),
+
+  FI: (c)=>({ w:190, h:170, bottom:250, svg:`
+    <svg viewBox="0 0 190 170">
+      ${lmHaze(95,140,c)}
+      <path d="M50 150 L60 90 L100 90 L110 150 Z" fill="${c}" opacity=".18" stroke="${c}" stroke-width="1.5" opacity=".4"/>
+      <ellipse cx="80" cy="120" rx="30" ry="30" fill="#EAF6FB" opacity=".35"/>
+      <path d="M50 120 Q80 90 110 120" fill="none" stroke="${c}" stroke-width="1.4" opacity=".5"/>
+      <circle class="lm-lantern" cx="80" cy="122" r="5" fill="#FFE9B8"/>
+      <path d="M140 150 L150 110 L160 150 Z" fill="#7FA88C" opacity=".4"/>
+      <path d="M155 150 L167 100 L179 150 Z" fill="#7FA88C" opacity=".45"/>
+      ${lmSnowParticles(5, 190, 15)}
+    </svg>`}),
+
+  IS: (c)=>({ w:200, h:190, bottom:265, svg:`
+    <svg viewBox="0 0 200 190">
+      <g class="lm-aurora"><path d="M10 30 Q60 5 110 28 Q150 48 195 18" stroke="#B9E3D6" stroke-width="9" fill="none" opacity=".38" stroke-linecap="round"/></g>
+      ${lmHaze(100,170,c)}
+      <path d="M110 180 L140 110 L170 180 Z" fill="${c}" opacity=".5"/>
+      <circle cx="140" cy="112" r="6" fill="#E4A98A" opacity=".5"/>
+      <line x1="40" y1="70" x2="40" y2="170" stroke="#DCEFF5" stroke-width="6" class="lm-waterfall" opacity=".65"/>
+      <path d="M0 175 Q40 165 80 175 L80 190 L0 190 Z" fill="${c}" opacity=".3"/>
+    </svg>`}),
+
+  DK: (c)=>({ w:210, h:150, bottom:235, svg:`
+    <svg viewBox="0 0 210 150">
+      ${lmHaze(105,120,c)}
+      <path d="M10 130 L10 96 L28 80 L46 96 L46 130 Z" fill="#E2A98A" opacity=".62"/>
+      <path d="M52 130 L52 88 L72 70 L92 88 L92 130 Z" fill="${c}" opacity=".65"/>
+      <path d="M98 130 L98 98 L114 84 L130 98 L130 130 Z" fill="#E2C4B4" opacity=".6"/>
+      <rect x="0" y="130" width="210" height="6" fill="#A9C6CE" opacity=".4"/>
+      <g class="lm-boat"><path d="M150 132 L172 132 L166 140 L156 140 Z" fill="#8FA6B5" opacity=".75"/><line x1="161" y1="132" x2="161" y2="118" stroke="#8FA6B5" stroke-width="1.3" opacity=".7"/></g>
+    </svg>`}),
+
+  CZ: (c)=>({ w:200, h:180, bottom:255, svg:`
+    <svg viewBox="0 0 200 180">
+      ${lmHaze(100,150,c)}
+      <rect x="70" y="90" width="20" height="70" fill="${c}" opacity=".6"/>
+      <path d="M70 90 L80 62 L90 90 Z" fill="${c}" opacity=".72"/>
+      <g class="lm-bell" style="transform-origin:80px 96px;"><circle cx="80" cy="100" r="2.6" fill="#C5A059" opacity=".8"/></g>
+      <rect x="100" y="105" width="16" height="55" fill="${c}" opacity=".5"/>
+      <path d="M100 105 L108 84 L116 105 Z" fill="${c}" opacity=".6"/>
+      <g opacity=".55">
+        <path d="M20 160 Q60 145 100 160" stroke="${c}" stroke-width="4" fill="none"/>
+        <path d="M20 150 L20 160 M40 146 L40 160 M60 145 L60 160 M80 148 L80 160" stroke="${c}" stroke-width="2" opacity=".6"/>
+      </g>
+    </svg>`}),
+
+  PL: (c)=>({ w:200, h:160, bottom:240, svg:`
+    <svg viewBox="0 0 200 160">
+      ${lmHaze(100,130,c)}
+      <path d="M20 140 L20 100 L38 84 L56 100 L56 140 Z" fill="${c}" opacity=".6"/>
+      <path d="M62 140 L62 92 L80 74 L98 92 L98 140 Z" fill="${c}" opacity=".68"/>
+      <rect x="120" y="80" width="16" height="60" fill="${c}" opacity=".55"/>
+      <path d="M120 80 L128 58 L136 80 Z" fill="${c}" opacity=".65"/>
+      <rect x="140" y="92" width="12" height="48" fill="${c}" opacity=".45"/>
+    </svg>`}),
+
+  HU: (c)=>({ w:220, h:150, bottom:230, svg:`
+    <svg viewBox="0 0 220 150">
+      ${lmHaze(110,118,c)}
+      <path d="M60 130 L60 90 Q110 60 160 90 L160 130 Z" fill="${c}" opacity=".55"/>
+      <path d="M100 90 Q110 68 120 90 Z" fill="${c}" opacity=".7"/>
+      <rect x="50" y="100" width="10" height="30" fill="${c}" opacity=".5"/>
+      <rect x="160" y="100" width="10" height="30" fill="${c}" opacity=".5"/>
+      <rect x="0" y="130" width="220" height="8" fill="#A9C6CE" opacity=".35"/>
+      <rect x="0" y="136" width="220" height="4" fill="${c}" opacity=".15"/>
+    </svg>`})
+};
+
+function buildLandmarks(){
+  const layer = document.getElementById('landmark-layer');
+  destinations.forEach((d)=>{
+    const def = landmarkDefs[d.code];
+    if(!def) return;
+    const spec = def(d.color);
+    const el = document.createElement('div');
+    el.className = 'landmark landmark-'+d.code.toLowerCase();
+    el.style.width = spec.w+'px';
+    el.style.bottom = spec.bottom+'px';
+    el.innerHTML = spec.svg;
+    layer.appendChild(el);
+    d._landmarkEl = el;
+    d._landmarkH = spec.h;
+  });
+}
+
+function updateLandmarks(){
+  const vw = window.innerWidth;
+  destinations.forEach((d)=>{
+    if(!d._landmarkEl) return;
+    const screenX = vw/2 + (d._x - playerX) * LANDMARK_PARALLAX;
+    d._landmarkEl.style.left = screenX+'px';
+  });
+}
+
+/* ================================================================
+   WORLD LAYOUT
+   ================================================================ */
+const SPACING = 620;
+const START_X = 220;
+const worldWidth = START_X + destinations.length * SPACING + 500;
+
+const worldEl = document.getElementById('world');
+worldEl.style.width = worldWidth + 'px';
+
+let chibiEl, chibiInnerEl;
+let playerX = 90;
+let facing = 1;
+let velocity = 0;
+const MAX_SPEED = 3.6;
+const ACCEL = 0.5;
+const FRICTION = 0.82;
+const keys = {};
+let joyVector = 0;
+let controlsLocked = false;
+let sitting = false;
+
+const stampedSet = new Set();
+const foundMoments = new Set();
+let activeHotspot = null;
+
+function buildWorld(){
+  // ambient clouds
+  for(let i=0;i<28;i++){
+    const c = document.createElement('div');
+    c.className = 'ambient-cloud';
+    const size = 40 + Math.random()*90;
+    c.style.width = size+'px';
+    c.style.height = (size*0.5)+'px';
+    c.style.left = (Math.random()*worldWidth)+'px';
+    c.style.bottom = (200 + Math.random()*380)+'px';
+    c.style.opacity = 0.25 + Math.random()*0.35;
+    worldEl.appendChild(c);
+  }
+
+  // cloud platforms + destinations
+  destinations.forEach((d,i)=>{
+    const x = START_X + i*SPACING + SPACING;
+    const platform = document.createElement('div');
+    platform.className = 'cloud-platform';
+    platform.style.left = (x-110)+'px';
+    platform.innerHTML = '<div class="puff p1"></div><div class="puff p2"></div><div class="puff p3"></div>';
+    worldEl.appendChild(platform);
+
+    const glow = document.createElement('div');
+    glow.className = 'dest-glow';
+    glow.style.left = x+'px';
+    glow.style.background = d.color;
+    worldEl.appendChild(glow);
+
+    const dest = document.createElement('div');
+    dest.className = 'destination';
+    dest.style.left = x+'px';
+    dest.dataset.index = i;
+    dest.innerHTML = `<div class="dest-symbol">${d.symbol}</div><div class="dest-flag">${d.flag}</div><div class="dest-name">${d.name}</div>`;
+    worldEl.appendChild(dest);
+    d._el = dest;
+    d._x = x;
+    d._platform = platform;
+  });
+
+  // hidden moments scattered between destinations
+  hiddenMoments.forEach((m,i)=>{
+    const x = START_X + 260 + i * (SPACING*1.05);
+    const el = document.createElement('div');
+    el.className = 'moment';
+    el.textContent = m.icon;
+    el.style.left = x+'px';
+    el.style.bottom = (260 + Math.random()*160)+'px';
+    el.style.animationDelay = (Math.random()*2)+'s';
+    el.addEventListener('click', ()=>collectMoment(i, el));
+    worldEl.appendChild(el);
+    m._el = el;
+    m._x = x;
+  });
+
+  // final letter altar, past the last destination
+  const altarX = START_X + destinations.length*SPACING + 260;
+  const altar = document.createElement('div');
+  altar.style.position = 'absolute';
+  altar.style.left = (altarX-40)+'px';
+  altar.style.bottom = '150px';
+  altar.style.fontSize = '2.4rem';
+  altar.innerHTML = '📖';
+  altar.id = 'altar';
+  worldEl.appendChild(altar);
+  window._altarX = altarX;
+
+  buildChibi();
+  buildLandmarks();
+}
+
+/* ================================================================
+   CHIBI COMPANION (SVG, hand-built, idle-animated)
+   ================================================================ */
+function buildChibi(){
+  chibiEl = document.createElement('div');
+  chibiEl.id = 'chibi';
+  chibiEl.innerHTML = `
+  <svg viewBox="0 0 70 90">
+    <g class="breathe">
+      <!-- journal in hand -->
+      <rect x="46" y="48" width="12" height="9" rx="1.5" fill="#FFFFFF" stroke="#C5A059" stroke-width="1"/>
+      <!-- legs -->
+      <g class="leg-left" style="transform-origin:26px 60px;"><rect x="23" y="60" width="7" height="20" rx="3" fill="#8FA6B5"/></g>
+      <g class="leg-right" style="transform-origin:40px 60px;"><rect x="37" y="60" width="7" height="20" rx="3" fill="#8FA6B5"/></g>
+      <!-- dress -->
+      <path d="M20 40 Q35 32 50 40 L54 66 Q35 74 16 66 Z" fill="#BFE0EC"/>
+      <path d="M20 40 Q35 32 50 40 L48 48 Q35 42 22 48 Z" fill="#AAD3E3"/>
+      <!-- arms -->
+      <g class="arm-left" style="transform-origin:20px 42px;"><rect x="15" y="42" width="6" height="16" rx="3" fill="#F6D8C4"/></g>
+      <g class="arm-right" style="transform-origin:50px 42px;"><rect x="49" y="42" width="6" height="16" rx="3" fill="#F6D8C4"/></g>
+      <!-- head -->
+      <circle cx="35" cy="24" r="16" fill="#F6D8C4"/>
+      <!-- hair back -->
+      <path d="M18 22 Q17 40 24 46 Q20 30 22 20 Z" fill="#6B4A3A" class="hair-strand"/>
+      <path d="M52 22 Q53 40 46 46 Q50 30 48 20 Z" fill="#6B4A3A" class="hair-strand" style="animation-delay:.4s"/>
+      <!-- hair top -->
+      <path d="M19 22 Q20 6 35 6 Q50 6 51 22 Q44 14 35 14 Q26 14 19 22 Z" fill="#7A5647"/>
+      <!-- blush -->
+      <ellipse cx="27" cy="28" rx="2.4" ry="1.6" fill="#F3B9AE" opacity=".7"/>
+      <ellipse cx="43" cy="28" rx="2.4" ry="1.6" fill="#F3B9AE" opacity=".7"/>
+      <!-- eyes -->
+      <ellipse class="blink" cx="29" cy="24" rx="1.8" ry="2.4" fill="#5D5D5D"/>
+      <ellipse class="blink" cx="41" cy="24" rx="1.8" ry="2.4" fill="#5D5D5D" style="animation-delay:.15s"/>
+      <!-- soft smile -->
+      <path d="M31 31 Q35 33 39 31" stroke="#B98A78" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    </g>
+  </svg>`;
+  worldEl.appendChild(chibiEl);
+}
+
+/* ================================================================
+   MOVEMENT LOOP
+   ================================================================ */
+function updateInputVelocity(){
+  let dir = 0;
+  if(keys['ArrowLeft']||keys['a']||keys['A']) dir -= 1;
+  if(keys['ArrowRight']||keys['d']||keys['D']) dir += 1;
+  if(dir===0) dir = joyVector;
+  return dir;
+}
+
+function loop(){
+  if(!controlsLocked){
+    const dir = updateInputVelocity();
+    if(dir !== 0){
+      velocity += dir*ACCEL;
+      velocity = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, velocity));
+      if(sitting) setSitting(false);
+      facing = dir > 0 ? 1 : -1;
+      chibiEl.classList.add('walking');
+      chibiEl.classList.toggle('facing-left', facing === -1);
+    } else {
+      velocity *= FRICTION;
+      if(Math.abs(velocity) < 0.05) velocity = 0;
+      chibiEl.classList.toggle('walking', Math.abs(velocity) > 0.1);
+    }
+    playerX += velocity;
+    playerX = Math.max(30, Math.min(worldWidth-30, playerX));
+    chibiEl.style.left = playerX + 'px';
+
+    updateCamera();
+    checkHotspots();
+    checkDestinationReach();
+    checkMomentProximity();
+  }
+  requestAnimationFrame(loop);
+}
+
+function updateCamera(){
+  const vw = window.innerWidth;
+  let camX = playerX - vw/2;
+  camX = Math.max(0, Math.min(worldWidth - vw, camX));
+  worldEl.style.transform = `translateX(${-camX}px)`;
+  updateLandmarks();
+}
+
+/* hotspots: destinations + altar */
+function checkHotspots(){
+  let nearest = null, nearestDist = 80;
+  destinations.forEach((d,i)=>{
+    const dist = Math.abs(playerX - d._x);
+    if(dist < nearestDist){ nearestDist = dist; nearest = {type:'dest', index:i, x:d._x}; }
+  });
+  if(window._altarX && !nearest){
+    const dist = Math.abs(playerX - window._altarX);
+    if(dist < 90 && allComplete()) nearest = {type:'altar', x:window._altarX};
+  }
+  activeHotspot = nearest;
+  const bubble = document.getElementById('prompt-bubble');
+  if(nearest){
+    const vw = window.innerWidth;
+    const vx = window.innerWidth;
+    const camX = Math.max(0, Math.min(worldWidth - vw, playerX - vw/2));
+    const screenX = nearest.x - camX;
+    bubble.style.left = screenX+'px';
+    bubble.style.top = '75%';
+    if(nearest.type === 'dest'){
+      const stamped = stampedSet.has(nearest.index);
+      bubble.textContent = stamped ? `📖 Baca lagi ${destinations[nearest.index].name}` : `📖 Buka Jurnal ${destinations[nearest.index].name}`;
+    } else {
+      bubble.textContent = '💌 Buka Surat';
+    }
+    bubble.classList.add('show');
+    bubble.onclick = triggerHotspot;
+  } else {
+    bubble.classList.remove('show');
+  }
+}
+
+function triggerHotspot(){
+  if(!activeHotspot) return;
+  if(activeHotspot.type === 'dest') openDestination(activeHotspot.index);
+  else if(activeHotspot.type === 'altar') triggerFinalScene();
+}
+
+function checkDestinationReach(){
+  destinations.forEach((d,i)=>{
+    if(Math.abs(playerX-d._x) < 40 && !stampedSet.has(i)){
+      // gentle auto step reaction on the cloud
+      d._platform.classList.add('stepped');
+      setTimeout(()=>d._platform.classList.remove('stepped'), 300);
+    }
+  });
+}
+
+function checkMomentProximity(){
+  hiddenMoments.forEach((m,i)=>{
+    if(foundMoments.has(i)) return;
+  });
+}
+
+function setSitting(v){
+  sitting = v;
+  chibiEl.classList.toggle('sitting', v);
+}
+
+document.addEventListener('keydown', e=>{
+  keys[e.key] = true;
+  if(e.key === 'e' || e.key === 'E'){
+    triggerHotspot();
+  }
+});
+document.addEventListener('keyup', e=>{ keys[e.key] = false; });
+
+/* touch joystick */
+(function(){
+  const stick = document.getElementById('joystick');
+  const knob = document.getElementById('joystick-knob');
+  let dragging = false, originX = 0;
+  const radius = 30;
+
+  function handleMove(clientX){
+    let dx = clientX - (stick.getBoundingClientRect().left + 50);
+    dx = Math.max(-radius, Math.min(radius, dx));
+    knob.style.transform = `translateX(${dx}px)`;
+    joyVector = dx/radius;
+  }
+  stick.addEventListener('touchstart', e=>{ dragging = true; handleMove(e.touches[0].clientX); });
+  stick.addEventListener('touchmove', e=>{ if(dragging) handleMove(e.touches[0].clientX); e.preventDefault(); }, {passive:false});
+  stick.addEventListener('touchend', ()=>{ dragging = false; joyVector = 0; knob.style.transform = 'translateX(0)'; });
+})();
+
+/* ================================================================
+   DESTINATION MODAL / PASSPORT / STAMPING
+   ================================================================ */
+function openDestination(i){
+  controlsLocked = true;
+  const d = destinations[i];
+  document.getElementById('dm-symbol').textContent = d.symbol;
+  document.getElementById('dm-flag').textContent = d.flag;
+  document.getElementById('dm-name').textContent = d.name;
+  document.getElementById('dm-text').textContent = d.text;
+  const stampMark = document.getElementById('dm-stamp');
+  stampMark.classList.remove('show');
+  const modal = document.getElementById('destination-modal');
+  modal.classList.add('show');
+
+  if(!stampedSet.has(i)){
+    setTimeout(()=>{
+      stampedSet.add(i);
+      d._el.classList.add('dest-stamped');
+      stampMark.classList.add('show');
+      updateSky();
+    }, 650);
+  } else {
+    stampMark.classList.add('show');
+  }
+}
+
+function closeModal(id){
+  document.getElementById(id).classList.remove('show');
+  controlsLocked = false;
+}
+
+function openPassport(){
+  controlsLocked = true;
+  const grid = document.getElementById('passport-grid');
+  grid.innerHTML = '';
+  destinations.forEach((d,i)=>{
+    const done = stampedSet.has(i);
+    const cell = document.createElement('div');
+    cell.className = 'passport-stamp' + (done ? ' done':'');
+    cell.innerHTML = `<span class="flag">${d.flag}</span><span class="name">${d.name}</span>`;
+    grid.appendChild(cell);
+  });
+  document.getElementById('passport-modal').classList.add('show');
+}
+
+/* close via backdrop click */
+document.querySelectorAll('.modal-backdrop').forEach(m=>{
+  m.addEventListener('click', e=>{ if(e.target===m){ m.classList.remove('show'); controlsLocked=false; } });
+});
+
+/* ================================================================
+   HIDDEN MOMENTS
+   ================================================================ */
+function collectMoment(i, el){
+  if(foundMoments.has(i)) return;
+  foundMoments.add(i);
+  el.classList.add('found');
+  document.getElementById('moments-count').textContent = foundMoments.size;
+  showToast(hiddenMoments[i].affirmation);
+  if(foundMoments.size === hiddenMoments.length){
+    setTimeout(()=>showToast('Terima kasih sudah menemukan semua kenangan ini, Kak. — Nasywa'), 2600);
+  }
+}
+
+let toastTimer;
+function showToast(text){
+  const toast = document.getElementById('toast');
+  toast.textContent = text;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toast.classList.remove('show'), 3200);
+}
+
+function allComplete(){
+  return stampedSet.size === destinations.length && foundMoments.size === hiddenMoments.length;
+}
+
+/* ================================================================
+   DYNAMIC SKY
+   ================================================================ */
+const skyStops = [
+  { top:[246,220,200], bottom:[249,201,182] },   // dawn
+  { top:[212,241,249], bottom:[255,222,211] },   // morning (original)
+  { top:[252,227,176], bottom:[253,180,141] },   // golden afternoon
+  { top:[110,127,163],  bottom:[217,142,138] },  // sunset / blue hour
+  { top:[27,35,64],     bottom:[59,63,107] }     // starry night
+];
+function lerp(a,b,t){ return Math.round(a + (b-a)*t); }
+function lerpColor(c1,c2,t){ return `rgb(${lerp(c1[0],c2[0],t)},${lerp(c1[1],c2[1],t)},${lerp(c1[2],c2[2],t)})`; }
+
+function updateSky(){
+  const progress = destinations.length ? stampedSet.size/destinations.length : 0;
+  const scaled = progress * (skyStops.length-1);
+  const idx = Math.min(skyStops.length-2, Math.floor(scaled));
+  const t = scaled - idx;
+  const top = lerpColor(skyStops[idx].top, skyStops[idx+1].top, t);
+  const bottom = lerpColor(skyStops[idx].bottom, skyStops[idx+1].bottom, t);
+  document.documentElement.style.setProperty('--sky-top', top);
+  document.documentElement.style.setProperty('--sky-bottom', bottom);
+  document.documentElement.style.setProperty('--star-opacity', Math.max(0,(progress-0.7)/0.3));
+}
+
+function buildStars(){
+  const layer = document.getElementById('stars');
+  for(let i=0;i<60;i++){
+    const s = document.createElement('span');
+    s.style.left = Math.random()*100+'%';
+    s.style.top = Math.random()*60+'%';
+    s.style.animationDelay = (Math.random()*3)+'s';
+    layer.appendChild(s);
+  }
+}
+
+/* ================================================================
+   AIRPLANES
+   ================================================================ */
+const planeTypes = ['✈️','🛩','📄✈'];
+function spawnPlane(){
+  const layer = document.getElementById('airplane-layer');
+  const plane = document.createElement('div');
+  plane.className = 'plane';
+  plane.textContent = planeTypes[Math.floor(Math.random()*planeTypes.length)];
+  const top = 8 + Math.random()*55;
+  plane.style.top = top+'%';
+  const dir = Math.random() > 0.5 ? 1 : -1;
+  plane.style.left = dir>0 ? '-8%' : '108%';
+  layer.appendChild(plane);
+  gsap.to(plane, {
+    x: dir>0 ? (window.innerWidth*1.16) : -(window.innerWidth*1.16),
+    duration: 16 + Math.random()*8,
+    ease: 'none',
+    onComplete: ()=>plane.remove()
+  });
+  gsap.to(plane, { opacity: 0.2, duration:3, delay: 10+Math.random()*4 });
+}
+function scheduleAirplanes(){
+  spawnPlane();
+  setTimeout(scheduleAirplanes, 14000 + Math.random()*10000);
+}
+
+/* ================================================================
+   FINAL SCENE
+   ================================================================ */
+function triggerFinalScene(){
+  controlsLocked = true;
+  document.getElementById('prompt-bubble').classList.remove('show');
+  const scene = document.getElementById('final-scene');
+  scene.classList.remove('hidden');
+  const letter = document.getElementById('final-letter');
+  const letterText = document.getElementById('final-letter-text');
+  setTimeout(()=>{
+    letter.classList.add('show');
+    typeText(letterText, storyData[3].body);
+  }, 600);
+
+  setTimeout(()=>{
+    document.getElementById('final-fade').classList.add('show');
+  }, 6500);
+
+  setTimeout(()=>{
+    letter.style.opacity = 0;
+    document.getElementById('final-closing').classList.add('show');
+  }, 9000);
+}
+
+/* ================================================================
+   ENTER WORLD
+   ================================================================ */
+let musicOn = false;
+function toggleMusic(){
+  const bgm = document.getElementById('bgm');
+  const btn = document.getElementById('music-btn');
+  if(musicOn){
+    bgm.pause();
+    btn.textContent = '🔇';
+  } else {
+    bgm.play();
+    btn.textContent = '🔊';
+  }
+  musicOn = !musicOn;
+}
+
+function enterWorld(){
+  gsap.to('#journal-main', { opacity:0, duration:.8, onComplete:()=>{
+    document.getElementById('journal-main').classList.add('hidden');
+    const world = document.getElementById('world-screen');
+    world.classList.remove('hidden');
+    buildWorld();
+    buildStars();
+    updateSky();
+    updateCamera();
+    scheduleAirplanes();
+    requestAnimationFrame(loop);
+    gsap.from('#world-screen', { opacity:0, duration:1.2 });
+  }});
+}
+</script>
+</body>
+</html>
